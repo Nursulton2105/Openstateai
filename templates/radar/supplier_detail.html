@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% load radar_tags %}
+{% block title %}{{ sup.name|truncatechars:40 }} — Radar{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <a href="{% url 'radar:suppliers' %}" class="small">← Yetkazib beruvchilar</a>
+  <h1 class="fw-bold mb-1 mt-1">{{ sup.name }}</h1>
+  <p class="text-muted">{% if sup.stir %}STIR {{ sup.stir }} · {% endif %}{% if sup.is_blacklisted %}<span class="risk-badge risk-critical pulse-critical">Insofsiz ijrochilar reestrida</span> · {% endif %}Risk {{ sup.risk_score|floatformat:0 }}
+    {% if sup.stir %} · <a href="https://orginfo.uz/uz/search/all/?q={{ sup.stir }}" target="_blank" rel="noopener">orginfo.uz da tekshirish</a> <small>(ochilgan sana, rahbar, ta'sischilar)</small>{% endif %}</p>
+  <div class="row g-3 mb-4">
+    <div class="col-md-4"><div class="stat-card"><div class="stat-label">Shartnomalar</div><div class="stat-number text-primary">{{ sup.contracts_count }}</div></div></div>
+    <div class="col-md-4"><div class="stat-card"><div class="stat-label">Jami summa</div><div class="stat-number">{{ sup.total_value|money }}</div></div></div>
+    <div class="col-md-4"><div class="stat-card"><div class="stat-label">Buyurtmachilar</div><div class="stat-number">{{ sup.buyers_count }}</div></div></div>
+  </div>
+  <div class="row g-4 mb-4">
+    <div class="col-lg-7"><div class="stat-card h-100"><h5 class="fw-bold mb-3">Signallar</h5>{% for s in signals %}{% include 'radar/_signal_row.html' %}{% empty %}<p class="text-muted">Signal yo'q.</p>{% endfor %}</div></div>
+    <div class="col-lg-5"><div class="stat-card h-100"><h5 class="fw-bold mb-3">Asosiy buyurtmachilar</h5>
+      <table class="table table-modern mb-0"><thead><tr><th>Tashkilot</th><th>Soni</th><th>Summa</th></tr></thead><tbody>
+      {% for b in buyers %}<tr><td>{{ b.buyer|truncatechars:45 }}</td><td>{{ b.n }}</td><td>{{ b.v|money }}</td></tr>{% endfor %}</tbody></table></div></div>
+  </div>
+  <div class="stat-card"><h5 class="fw-bold mb-3">Eng katta shartnomalar</h5>
+    <div class="table-responsive"><table class="table table-modern mb-0"><thead><tr><th>Sana</th><th>Predmet</th><th>Buyurtmachi</th><th>Summa</th></tr></thead><tbody>
+    {% for c in contracts %}<tr><td><small>{{ c.date|default:"—" }}</small></td><td>{{ c.subject|truncatechars:70 }}</td><td>{{ c.buyer|truncatechars:40 }}</td><td>{{ c.amount|spaced }}</td></tr>{% endfor %}</tbody></table></div></div>
+</div>
+{% endblock %}

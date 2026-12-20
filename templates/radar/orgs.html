@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% load radar_tags %}
+{% block title %}Buyurtmachilar — Radar{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h1 class="fw-bold mb-1"><i class="bi bi-building text-primary"></i> Buyurtmachilar</h1>
+  <p class="text-muted">Har bir tashkilot bo'yicha xaridlar, ochiqlik va signal asosidagi risk.</p>
+  {% include 'radar/_nav.html' %}
+  <div class="stat-card mb-4">
+    <form method="get" class="row g-3 align-items-end">
+      <div class="col-md-6"><label class="form-label small fw-bold text-uppercase">Qidirish</label><input name="q" value="{{ q }}" class="form-control" placeholder="Nomi yoki STIR"></div>
+      <div class="col-md-4"><label class="form-label small fw-bold text-uppercase">Saralash</label><select name="order" class="form-select">
+        <option value="-risk_score" {% if order == '-risk_score' %}selected{% endif %}>Risk bo'yicha</option>
+        <option value="-total_value" {% if order == '-total_value' %}selected{% endif %}>Summa bo'yicha</option>
+        <option value="-contracts_count" {% if order == '-contracts_count' %}selected{% endif %}>Shartnomalar soni</option>
+        <option value="-top_share" {% if order == '-top_share' %}selected{% endif %}>Bitta kompaniya ulushi</option>
+        <option value="openness_score" {% if order == 'openness_score' %}selected{% endif %}>Ochiqlik (pastdan)</option></select></div>
+      <div class="col-md-2"><button class="btn btn-primary-custom w-100">Saralash</button></div>
+    </form>
+  </div>
+  <div class="table-responsive"><table class="table table-modern">
+    <thead><tr><th>Tashkilot</th><th>Shartnoma</th><th>Summa</th><th>Eng katta yetkazib beruvchi</th><th>Ochiqlik</th><th>Signal</th><th>Risk</th></tr></thead><tbody>
+    {% for o in page %}<tr>
+      <td><a href="{% url 'radar:org_detail' o.pk %}" class="fw-semibold">{{ o.name|truncatechars:60 }}</a>{% if o.stir %}<div class="small text-muted">STIR {{ o.stir }}</div>{% endif %}</td>
+      <td>{{ o.contracts_count }}</td><td>{{ o.total_value|money }}</td>
+      <td><small>{{ o.top_supplier|truncatechars:38 }}</small><div class="progress-thin mt-1"><div style="width:{{ o.top_share|pct }};height:6px;border-radius:3px;background:#3b82f6"></div></div></td>
+      <td>{% if o.openness_score is not None %}<span class="risk-badge openness-{{ o.openness_category }}">{{ o.openness_score|floatformat:1 }}</span>{% else %}<span class="text-muted">—</span>{% endif %}</td>
+      <td>{{ o.signals_count }}</td><td><span class="risk-badge risk-{{ o.risk_level }}">{{ o.risk_score|floatformat:0 }}</span></td></tr>
+    {% empty %}<tr><td colspan="7" class="text-muted">Ma'lumot yo'q.</td></tr>{% endfor %}</tbody></table></div>
+  {% include 'radar/_pager.html' %}
+</div>
+{% endblock %}

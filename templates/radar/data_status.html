@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}Manbalar — Radar{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h1 class="fw-bold mb-1"><i class="bi bi-database text-primary"></i> Ma'lumot manbalari</h1>
+  <p class="text-muted">Radar faqat <code>data/</code> papkadagi ochiq CSV fayllar bilan ishlaydi.</p>
+  {% include 'radar/_nav.html' %}
+  <div class="row g-4 mb-4">
+    <div class="col-lg-7"><div class="stat-card h-100"><h5 class="fw-bold mb-3">Kutilayotgan fayllar</h5>
+      <table class="table table-modern mb-0"><tbody>{% for f in files %}<tr><td><code>{{ f.name }}</code></td><td class="small text-muted">{{ f.desc }}</td>
+        <td>{% if f.present %}<span class="risk-badge risk-low">bor</span>{% else %}<span class="risk-badge risk-critical">yo'q</span>{% endif %}</td></tr>{% endfor %}</tbody></table>
+      {% if extra %}<p class="small text-muted mt-2 mb-0">Qo'shimcha fayllar: {{ extra|join:", " }}</p>{% endif %}</div></div>
+    <div class="col-lg-5"><div class="stat-card h-100"><h5 class="fw-bold mb-3">Yuklash</h5>
+      <pre class="bg-dark text-light p-3 rounded small mb-2">python manage.py migrate
+python manage.py import_data --check
+python manage.py import_data</pre>
+      <p class="small text-muted mb-0">Papka: <code>{{ data_dir }}</code></p></div></div>
+  </div>
+  <div class="stat-card"><h5 class="fw-bold mb-3">So'nggi yuklash natijasi</h5>
+    <div class="table-responsive"><table class="table table-modern mb-0"><thead><tr><th>Fayl</th><th>Turi</th><th>Yuklandi</th><th>Tanilgan ustunlar</th><th>Izoh</th></tr></thead><tbody>
+    {% for l in logs %}<tr><td><code>{{ l.filename }}</code></td><td>{{ l.role }}</td><td>{{ l.rows }}</td>
+      <td class="small">{% for k,v in l.columns.items %}{% if k != '_meta' %}<code>{{ k }}</code> ← {{ v|truncatechars:26 }}<br>{% endif %}{% endfor %}</td>
+      <td class="small text-danger">{{ l.note }}</td></tr>
+    {% empty %}<tr><td colspan="5" class="text-muted">Hali yuklanmagan.</td></tr>{% endfor %}</tbody></table></div></div>
+</div>
+{% endblock %}

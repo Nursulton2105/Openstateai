@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% block title %}Scatter tahlil — Radar{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h1 class="fw-bold mb-1"><i class="bi bi-graph-up text-primary"></i> Scatter tahlil</h1>
+  <p class="text-muted">Har bir nuqta — bitta tashkilot (yoki kompaniya). Rang — risk, o'lcham — signallar soni. Nuqtani bossangiz batafsil sahifa ochiladi.</p>
+  {% include 'radar/_nav.html' %}
+  {% if not has_data %}
+  <div class="stat-card text-center py-5"><h5>Ma'lumot yo'q</h5><p class="text-muted mb-0">Avval <code>python manage.py import_data</code> ni ishga tushiring.</p></div>
+  {% else %}
+  <div class="alert alert-info border-0 mb-4" style="background:#dbeafe"><i class="bi bi-lightbulb-fill me-2"></i>
+    Ochiqlik past (chapda), lekin xaridlar katta (tepada) tashkilotlar birinchi navbatda tekshiriladi. Bitta kompaniyaga bog'lanib qolganlar «Bitta kompaniya ulushi» rejimida o'ngda ko'rinadi.</div>
+  <div class="stat-card">
+    <div class="d-flex flex-wrap gap-2 mb-3" id="tabs">
+      <button class="btn btn-sm btn-primary" data-mode="openness">Ochiqlik × Summa</button>
+      <button class="btn btn-sm btn-outline-primary" data-mode="count">Shartnomalar soni × Summa</button>
+      <button class="btn btn-sm btn-outline-primary" data-mode="share">Bitta kompaniya ulushi × Summa</button>
+      <button class="btn btn-sm btn-outline-primary" data-mode="risk">Risk × Summa</button>
+      <button class="btn btn-sm btn-outline-primary" data-mode="suppliers">Yetkazib beruvchilar</button>
+    </div>
+    <div style="position:relative;height:520px"><canvas id="sc"></canvas></div>
+    <p class="small text-muted mt-2 mb-0" id="info"></p>
+  </div>
+  {{ org_points|json_script:"org-data" }}
+  {{ supplier_points|json_script:"sup-data" }}
+  {% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}{% if has_data %}
+<script>
+const orgs=JSON.parse(document.getElementById('org-data').textContent).filter(p=>p.value>0);
+const sups=JSON.parse(document.getElementById('sup-data').textContent).filter(p=>p.value>0);
+const COL={critical:'#ef4444',high:'#f97316',medium:'#eab308',low:'#22c55e'};
+const LBL={critical:'🔴 Kritik',high:'🟠 Yuqori',medium:"🟡 O'rta",low:'🟢 Past'};
+const fmt=n=>Math.round(n).toLocaleString('ru');
+const MODES={
+  openness:{x:'Ochiqlik indeksi (ball)',xf:p=>p.openness,filter:p=>p.openness!==null,xmin:0,xmax:100,type:'org'},
+  count:{x:'Shartnomalar soni',xf:p=>p.contracts,xlog:true,type:'org'},
+  share:{x:'Eng katta yetkazib beruvchi ulushi (%)',xf:p=>p.share,xmin:0,xmax:100,type:'org'},
+  risk:{x:'Risk bali (0–100)',xf:p=>p.risk,xmin:0,xmax:100,type:'org'},
+  suppliers:{x:'Buyurtmachilar soni',xf:p=>p.buyers,xlog:true,type:'sup'}};
+let chart;
+function build(mode){
+  const M=MODES[mode]; let datasets,info='';
+  if(M.type==='org'){
+    const pts=orgs.filter(M.filter||(()=>true));
+    if(orgs.length-pts.length>0) info=(orgs.length-pts.length)+" ta tashkilot ochiqlik indeksida topilmagani uchun bu rejimda ko'rsatilmadi.";
+    datasets=Object.keys(COL).map(l=>({label:LBL[l],backgroundColor:COL[l]+'cc',
+      data:pts.filter(p=>p.level===l).map(p=>({x:M.xf(p),y:p.value,p})),
+      pointRadius:c=>5+Math.min(11,((c.raw&&c.raw.p.signals)||0)*1.6),pointHoverRadius:14}));
+  } else {
+    datasets=[
+      {label:'Oddiy',backgroundColor:'#3b82f6aa',data:sups.filter(p=>!p.blacklisted&&p.risk<40).map(p=>({x:M.xf(p),y:p.value,p})),pointRadius:5},
+      {label:'Risk ≥ 40',backgroundColor:'#f97316cc',data:sups.filter(p=>!p.blacklisted&&p.risk>=40).map(p=>({x:M.xf(p),y:p.value,p})),pointRadius:8},
+      {label:'Insofsiz ijrochilar reestri',backgroundColor:'#ef4444',data:sups.filter(p=>p.blacklisted).map(p=>({x:M.xf(p),y:p.value,p})),pointRadius:11}];
+    info="Summasi bo'yicha eng katta "+sups.length+" ta yetkazib beruvchi.";
+  }
+  document.getElementById('info').textContent=info;
+  if(chart) chart.destroy();
+  chart=new Chart(document.getElementById('sc'),{type:'scatter',data:{datasets},options:{maintainAspectRatio:false,
+    scales:{x:{type:M.xlog?'logarithmic':'linear',min:M.xmin,max:M.xmax,title:{display:true,text:M.x}},
+            y:{type:'logarithmic',title:{display:true,text:"Jami summa (so'm)"}}},
+    plugins:{legend:{position:'top'},tooltip:{callbacks:{label:c=>{const p=c.raw.p;
+      return M.type==='org'?[p.name,'Summa: '+fmt(p.value),'Shartnomalar: '+p.contracts,'Ochiqlik: '+(p.openness===null?'—':p.openness),'Ulush: '+p.share+'%','Signal: '+p.signals+' · Risk '+p.risk]
+                           :[p.name,'Summa: '+fmt(p.value),'Shartnomalar: '+p.contracts,'Mijozlar: '+p.buyers,'Risk: '+p.risk];}}}},
+    onClick:(e,els)=>{if(els.length) location.href=chart.data.datasets[els[0].datasetIndex].data[els[0].index].p.url;}}});
+}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#tabs button').forEach(x=>x.className='btn btn-sm btn-outline-primary');
+  b.className='btn btn-sm btn-primary'; build(b.dataset.mode);});
+build('openness');
+</script>{% endif %}{% endblock %}

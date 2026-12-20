@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}Signallar — Radar{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h1 class="fw-bold mb-1"><i class="bi bi-flag-fill text-danger"></i> Signallar</h1>
+  <p class="text-muted">{{ total }} ta signal. Har biri qo'shimcha tekshiruvga arziydigan holatni bildiradi.</p>
+  {% include 'radar/_nav.html' %}
+  <div class="stat-card mb-4">
+    <form method="get" class="row g-3 align-items-end">
+      <div class="col-md-4"><label class="form-label small fw-bold text-uppercase">Qidirish</label><input name="q" value="{{ q }}" class="form-control" placeholder="Tashkilot, kompaniya yoki STIR"></div>
+      <div class="col-md-3"><label class="form-label small fw-bold text-uppercase">Tur</label><select name="kind" class="form-select"><option value="">Barchasi</option>{% for k,l in kinds %}<option value="{{ k }}" {% if sel_kind == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+      <div class="col-md-3"><label class="form-label small fw-bold text-uppercase">Daraja</label><select name="severity" class="form-select"><option value="">Barchasi</option>
+        <option value="critical" {% if sel_sev == 'critical' %}selected{% endif %}>Kritik</option><option value="high" {% if sel_sev == 'high' %}selected{% endif %}>Yuqori</option>
+        <option value="medium" {% if sel_sev == 'medium' %}selected{% endif %}>O'rta</option><option value="low" {% if sel_sev == 'low' %}selected{% endif %}>Past</option></select></div>
+      <div class="col-md-2"><button class="btn btn-primary-custom w-100"><i class="bi bi-funnel"></i> Filter</button></div>
+    </form>
+  </div>
+  <div class="stat-card">
+    {% for s in page %}{% include 'radar/_signal_row.html' %}{% empty %}<p class="text-muted mb-0">Signal topilmadi.</p>{% endfor %}
+  </div>
+  {% include 'radar/_pager.html' %}
+</div>
+{% endblock %}

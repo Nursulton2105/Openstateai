@@ -1,0 +1,12 @@
+{% load radar_tags %}
+<div class="red-flag d-flex justify-content-between gap-3" style="{% if s.severity == 'medium' %}border-color:#eab308;background:#fefce8{% elif s.severity == 'low' %}border-color:#22c55e;background:#f0fdf4{% elif s.severity == 'high' %}border-color:#f97316;background:#fff7ed{% endif %}">
+  <div>
+    <div class="fw-semibold">{{ s.title }}</div>
+    <div class="small text-muted">{{ s.detail }}</div>
+    <div class="small text-muted mt-1">{{ s.get_kind_display }}{% if s.supplier_stir %} · STIR {{ s.supplier_stir }}{% endif %}</div>
+  </div>
+  <div class="text-end text-nowrap">
+    <span class="risk-badge risk-{{ s.severity }}">{{ s.severity|sev_label }} · {{ s.score|floatformat:0 }}</span>
+    <div class="small text-muted mt-1">{{ s.amount|money }} so'm</div>
+  </div>
+</div>

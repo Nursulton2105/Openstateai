@@ -1,0 +1,11 @@
+{
+  "6-001-0016 (1).csv": {
+    "role": "contracts",
+    "multiplier": 1000,
+    "columns": {
+      "buyer": "Buyurtmachi",
+      "supplier": "Etkazib beruvchi nomi va STIR raqami",
+      "amount": "Xarid amalga oshirilgan qiymat (ming so'mda)"
+    }
+  }
+}

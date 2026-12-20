@@ -1,0 +1,11 @@
+{% with n=request.resolver_match.url_name %}
+<div class="mb-4 d-flex flex-wrap gap-2">
+  <a href="{% url 'radar:home' %}" class="btn btn-sm {% if n == 'home' %}btn-primary{% else %}btn-outline-primary{% endif %}"><i class="bi bi-broadcast"></i> Umumiy</a>
+  <a href="{% url 'radar:signals' %}" class="btn btn-sm {% if n == 'signals' %}btn-primary{% else %}btn-outline-primary{% endif %}"><i class="bi bi-flag"></i> Signallar</a>
+  <a href="{% url 'radar:orgs' %}" class="btn btn-sm {% if n == 'orgs' or n == 'org_detail' %}btn-primary{% else %}btn-outline-primary{% endif %}"><i class="bi bi-building"></i> Buyurtmachilar</a>
+  <a href="{% url 'radar:suppliers' %}" class="btn btn-sm {% if n == 'suppliers' or n == 'supplier_detail' %}btn-primary{% else %}btn-outline-primary{% endif %}"><i class="bi bi-shop"></i> Yetkazib beruvchilar</a>
+  <a href="{% url 'radar:scatter' %}" class="btn btn-sm {% if n == 'scatter' %}btn-primary{% else %}btn-outline-primary{% endif %}"><i class="bi bi-graph-up"></i> Scatter</a>
+  <a href="{% url 'radar:data' %}" class="btn btn-sm {% if n == 'data' %}btn-primary{% else %}btn-outline-primary{% endif %}"><i class="bi bi-database"></i> Manbalar</a>
+  <a href="{% url 'radar:method' %}" class="btn btn-sm {% if n == 'method' %}btn-primary{% else %}btn-outline-primary{% endif %}"><i class="bi bi-info-circle"></i> Metodologiya</a>
+</div>
+{% endwith %}

@@ -1,0 +1,7 @@
+{% if page.paginator.num_pages > 1 %}
+<div class="d-flex justify-content-center align-items-center gap-3 mt-3">
+  {% if page.has_previous %}<a class="btn btn-sm btn-outline-secondary" href="?{{ qs }}&page={{ page.previous_page_number }}">← Oldingi</a>{% endif %}
+  <span class="text-muted small">{{ page.number }} / {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="btn btn-sm btn-outline-secondary" href="?{{ qs }}&page={{ page.next_page_number }}">Keyingi →</a>{% endif %}
+</div>
+{% endif %}

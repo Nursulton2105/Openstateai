@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% load radar_tags %}
+{% block title %}{{ org.name|truncatechars:40 }} — Radar{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <a href="{% url 'radar:orgs' %}" class="small">← Buyurtmachilar</a>
+  <h1 class="fw-bold mb-1 mt-1">{{ org.name }}</h1>
+  <p class="text-muted">{% if org.stir %}STIR {{ org.stir }} · {% endif %}<span class="risk-badge risk-{{ org.risk_level }}">Risk {{ org.risk_score|floatformat:0 }}</span>
+    {% if org.openness_score is not None %} · Ochiqlik indeksi: <span class="risk-badge openness-{{ org.openness_category }}">{{ org.openness_score|floatformat:1 }}</span>{% endif %}</p>
+  <div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="stat-card"><div class="stat-label">Shartnomalar</div><div class="stat-number text-primary">{{ org.contracts_count }}</div></div></div>
+    <div class="col-md-3"><div class="stat-card"><div class="stat-label">Jami summa</div><div class="stat-number">{{ org.total_value|money }}</div></div></div>
+    <div class="col-md-3"><div class="stat-card"><div class="stat-label">Yetkazib beruvchilar</div><div class="stat-number">{{ org.suppliers_count }}</div></div></div>
+    <div class="col-md-3"><div class="stat-card"><div class="stat-label">Eng kattasi ulushi</div><div class="stat-number text-warning">{{ org.top_share|pct }}</div></div></div>
+  </div>
+  <div class="row g-4 mb-4">
+    <div class="col-lg-7"><div class="stat-card h-100"><h5 class="fw-bold mb-3">Signallar</h5>
+      {% for s in signals %}{% include 'radar/_signal_row.html' %}{% empty %}<p class="text-muted">Signal yo'q.</p>{% endfor %}</div></div>
+    <div class="col-lg-5"><div class="stat-card h-100"><h5 class="fw-bold mb-3">Asosiy yetkazib beruvchilar</h5>
+      <table class="table table-modern mb-0"><thead><tr><th>Kompaniya</th><th>Soni</th><th>Summa</th></tr></thead><tbody>
+      {% for s in suppliers %}<tr><td>{{ s.supplier|truncatechars:40 }}<div class="small text-muted">{{ s.supplier_stir }}</div></td><td>{{ s.n }}</td><td>{{ s.v|money }}</td></tr>{% endfor %}</tbody></table></div></div>
+  </div>
+  {% if monthly %}<div class="stat-card mb-4"><h5 class="fw-bold mb-3">Oylar bo'yicha xaridlar</h5><div style="position:relative;height:260px"><canvas id="mChart"></canvas></div></div>{{ monthly|json_script:"m-data" }}{% endif %}
+  <div class="stat-card"><h5 class="fw-bold mb-3">Eng katta shartnomalar</h5>
+    <div class="table-responsive"><table class="table table-modern mb-0"><thead><tr><th>Sana</th><th>Predmet</th><th>Yetkazib beruvchi</th><th>Summa</th></tr></thead><tbody>
+    {% for c in contracts %}<tr><td><small>{{ c.date|default:"—" }}</small></td><td>{{ c.subject|truncatechars:70 }}</td><td>{{ c.supplier|truncatechars:40 }}</td><td>{{ c.amount|spaced }}</td></tr>{% endfor %}</tbody></table></div></div>
+</div>
+{% endblock %}
+{% block extra_js %}{% if monthly %}<script>
+const m=JSON.parse(document.getElementById('m-data').textContent);
+new Chart(document.getElementById('mChart'),{type:'bar',data:{labels:m.map(x=>x[0]),datasets:[{label:"so'm",data:m.map(x=>x[1]),backgroundColor:'#3b82f6'}]},options:{maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+</script>{% endif %}{% endblock %}

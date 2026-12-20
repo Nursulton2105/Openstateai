@@ -1,0 +1,20 @@
+{% load radar_tags %}
+<div class="container pb-4">
+  <div class="stat-card">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h5 class="fw-bold mb-0"><i class="bi bi-broadcast text-primary"></i> Davlat xaridlari radari</h5>
+      <a href="{% url 'radar:home' %}" class="btn btn-sm btn-primary-custom">Radarni ochish →</a>
+    </div>
+    {% if has_data %}
+    <div class="row g-3 mb-2">
+      <div class="col-md-3"><div class="stat-label">Shartnomalar</div><div class="fs-3 fw-bold">{{ contracts|spaced }}</div></div>
+      <div class="col-md-3"><div class="stat-label">Jami summa</div><div class="fs-3 fw-bold">{{ total|money }}</div></div>
+      <div class="col-md-3"><div class="stat-label">Kritik signal</div><div class="fs-3 fw-bold text-danger">{{ critical }}</div></div>
+      <div class="col-md-3"><div class="stat-label">Yuqori signal</div><div class="fs-3 fw-bold text-warning">{{ high }}</div></div>
+    </div>
+    {% for s in top %}<div class="small border-top pt-2 mt-2"><span class="risk-badge risk-{{ s.severity }}">{{ s.severity|sev_label }}</span> {{ s.title|truncatechars:110 }}</div>{% endfor %}
+    {% else %}
+    <p class="text-muted mb-0">Ochiq manbalardagi CSV fayllarni <code>data/</code> papkaga qo'yib, <code>python manage.py import_data</code> ni ishga tushiring.</p>
+    {% endif %}
+  </div>
+</div>

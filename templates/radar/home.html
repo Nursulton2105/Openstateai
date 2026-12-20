@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% load radar_tags %}
+{% block title %}Radar — OpenState AI{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h1 class="fw-bold mb-1"><i class="bi bi-broadcast text-primary"></i> Davlat xaridlari radari</h1>
+  <p class="text-muted">Ochiq manbalardagi shartnomalar, insofsiz ijrochilar reestri va ochiqlik indeksi asosida avtomatik aniqlangan signallar.</p>
+  {% include 'radar/_nav.html' %}
+
+  {% if not has_data %}
+  <div class="stat-card text-center py-5">
+    <h4 class="fw-bold">Hali ma'lumot yuklanmagan</h4>
+    <p class="text-muted">CSV fayllarni <code>data/</code> papkaga joylab, quyidagini ishga tushiring:</p>
+    <pre class="d-inline-block text-start bg-dark text-light p-3 rounded">python manage.py import_data</pre>
+    <div><a class="btn btn-primary-custom mt-2" href="{% url 'radar:data' %}">Manbalar holati →</a></div>
+  </div>
+  {% else %}
+  <div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="stat-card"><div class="stat-label">Shartnomalar</div><div class="stat-number text-primary">{{ contracts_count|spaced }}</div><small class="text-muted">tahlil qilingan</small></div></div>
+    <div class="col-md-3"><div class="stat-card"><div class="stat-label">Jami summa</div><div class="stat-number" style="color:#0f172a">{{ total_value|money }}</div><small class="text-muted">so'm</small></div></div>
+    <div class="col-md-3"><div class="stat-card"><div class="stat-label">Kritik + yuqori signal</div><div class="stat-number text-danger">{{ sev.critical|add:sev.high }}</div><small class="text-muted">jami {{ signals_count }} ta signal</small></div></div>
+    <div class="col-md-3"><div class="stat-card"><div class="stat-label">Shubhali summa</div><div class="stat-number text-warning">{{ flagged_value|money }}</div><small class="text-muted">kritik + yuqori</small></div></div>
+  </div>
+
+  <div class="row g-4 mb-4">
+    <div class="col-lg-8"><div class="stat-card h-100">
+      <h5 class="fw-bold mb-3"><i class="bi bi-exclamation-triangle-fill text-danger"></i> Eng muhim signallar</h5>
+      {% for s in top_signals %}{% include 'radar/_signal_row.html' %}{% empty %}<p class="text-muted">Kritik signal topilmadi.</p>{% endfor %}
+      <a href="{% url 'radar:signals' %}">Barcha signallar →</a>
+    </div></div>
+    <div class="col-lg-4"><div class="stat-card h-100">
+      <h5 class="fw-bold mb-3">Signal turlari</h5>
+      <div style="position:relative;height:260px"><canvas id="kindChart"></canvas></div>
+      <div class="small text-muted mt-3">Manbalar: shartnoma {{ contracts_count|spaced }} · reestr {{ blacklist_count }} · ochiqlik {{ openness_count }} · fuqaroviy {{ civil_count }}</div>
+    </div></div>
+  </div>
+
+  <div class="row g-4 mb-4">
+    <div class="col-lg-6"><div class="stat-card">
+      <h5 class="fw-bold mb-3">Eng xavfli buyurtmachilar</h5>
+      <table class="table table-modern mb-0"><thead><tr><th>Tashkilot</th><th>Summa</th><th>Signal</th><th>Risk</th></tr></thead><tbody>
+      {% for o in top_orgs %}<tr><td><a href="{% url 'radar:org_detail' o.pk %}">{{ o.name|truncatechars:50 }}</a></td><td>{{ o.total_value|money }}</td><td>{{ o.signals_count }}</td><td><span class="risk-badge risk-{{ o.risk_level }}">{{ o.risk_score|floatformat:0 }}</span></td></tr>
+      {% empty %}<tr><td colspan="4" class="text-muted">Signal bor tashkilot yo'q.</td></tr>{% endfor %}</tbody></table>
+    </div></div>
+    <div class="col-lg-6"><div class="stat-card">
+      <h5 class="fw-bold mb-3">Xavfli yetkazib beruvchilar</h5>
+      <table class="table table-modern mb-0"><thead><tr><th>Kompaniya</th><th>Summa</th><th>Risk</th></tr></thead><tbody>
+      {% for s in top_suppliers %}<tr><td><a href="{% url 'radar:supplier_detail' s.pk %}">{{ s.name|truncatechars:45 }}</a>{% if s.is_blacklisted %} <span class="risk-badge risk-critical">reestr</span>{% endif %}</td><td>{{ s.total_value|money }}</td><td>{{ s.risk_score|floatformat:0 }}</td></tr>
+      {% empty %}<tr><td colspan="3" class="text-muted">Yo'q.</td></tr>{% endfor %}</tbody></table>
+    </div></div>
+  </div>
+
+  <div class="stat-card">
+    <h5 class="fw-bold mb-3">Buyurtmachilar xaritasi — ochiqlik va xaridlar hajmi</h5>
+    <div style="position:relative;height:420px"><canvas id="homeScatter"></canvas></div>
+    <a class="small" href="{% url 'radar:scatter' %}">To'liq scatter tahlil →</a>
+  </div>
+  {{ org_points|json_script:"org-data" }}
+  {{ kinds|json_script:"kind-data" }}
+  {% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}{% if has_data %}
+<script>
+const kinds = JSON.parse(document.getElementById('kind-data').textContent);
+new Chart(document.getElementById('kindChart'),{type:'doughnut',
+  data:{labels:kinds.map(k=>k.label),datasets:[{data:kinds.map(k=>k.n),backgroundColor:['#ef4444','#f97316','#3b82f6','#14b8a6','#8b5cf6','#eab308','#64748b','#22c55e']}]},
+  options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:11}}}}}});
+const pts = JSON.parse(document.getElementById('org-data').textContent).filter(p=>p.openness!==null && p.value>0);
+const COL={critical:'#ef4444',high:'#f97316',medium:'#eab308',low:'#22c55e'};
+const LB={critical:'Kritik',high:'Yuqori',medium:"O'rta",low:'Past'};
+const sc=new Chart(document.getElementById('homeScatter'),{type:'scatter',
+  data:{datasets:Object.keys(COL).map(l=>({label:LB[l],backgroundColor:COL[l]+'cc',
+    data:pts.filter(p=>p.level===l).map(p=>({x:p.openness,y:p.value,p})),
+    pointRadius:c=>5+Math.min(10,((c.raw&&c.raw.p.signals)||0)*1.5)}))},
+  options:{maintainAspectRatio:false,
+    scales:{x:{min:0,max:100,title:{display:true,text:'Ochiqlik indeksi (ball)'}},y:{type:'logarithmic',title:{display:true,text:"Jami xaridlar (so'm)"}}},
+    plugins:{tooltip:{callbacks:{label:c=>[c.raw.p.name,'Ochiqlik: '+c.raw.x,'Summa: '+Math.round(c.raw.y).toLocaleString('ru'),'Signal: '+c.raw.p.signals]}}},
+    onClick:(e,els)=>{if(els.length){location.href=sc.data.datasets[els[0].datasetIndex].data[els[0].index].p.url}}}});
+</script>{% endif %}{% endblock %}

@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% load radar_tags %}
+{% block title %}Yetkazib beruvchilar — Radar{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h1 class="fw-bold mb-1"><i class="bi bi-shop text-primary"></i> Yetkazib beruvchilar</h1>
+  <p class="text-muted">G'olib kompaniyalar, ularning mijozlari va signallar.</p>
+  {% include 'radar/_nav.html' %}
+  <div class="stat-card mb-4">
+    <form method="get" class="row g-3 align-items-end">
+      <div class="col-md-5"><label class="form-label small fw-bold text-uppercase">Qidirish</label><input name="q" value="{{ q }}" class="form-control" placeholder="Nomi yoki STIR"></div>
+      <div class="col-md-3"><label class="form-label small fw-bold text-uppercase">Saralash</label><select name="order" class="form-select">
+        <option value="-risk_score" {% if order == '-risk_score' %}selected{% endif %}>Risk</option>
+        <option value="-total_value" {% if order == '-total_value' %}selected{% endif %}>Summa</option>
+        <option value="-contracts_count" {% if order == '-contracts_count' %}selected{% endif %}>Shartnomalar soni</option>
+        <option value="-buyers_count" {% if order == '-buyers_count' %}selected{% endif %}>Mijozlar soni</option></select></div>
+      <div class="col-md-2"><div class="form-check"><input class="form-check-input" type="checkbox" name="blacklisted" value="1" id="bl" {% if only_bl %}checked{% endif %}><label class="form-check-label" for="bl">Faqat reestrdagilar</label></div></div>
+      <div class="col-md-2"><button class="btn btn-primary-custom w-100">Saralash</button></div>
+    </form>
+  </div>
+  <div class="table-responsive"><table class="table table-modern"><thead><tr><th>Kompaniya</th><th>STIR</th><th>Shartnoma</th><th>Mijozlar</th><th>Summa</th><th>Risk</th></tr></thead><tbody>
+  {% for s in page %}<tr><td><a href="{% url 'radar:supplier_detail' s.pk %}" class="fw-semibold">{{ s.name|truncatechars:55 }}</a>{% if s.is_blacklisted %} <span class="risk-badge risk-critical">reestr</span>{% endif %}</td>
+    <td><small>{{ s.stir|default:"—" }}</small></td><td>{{ s.contracts_count }}</td><td>{{ s.buyers_count }}</td><td>{{ s.total_value|money }}</td>
+    <td><span class="risk-badge {% if s.risk_score >= 75 %}risk-critical{% elif s.risk_score >= 50 %}risk-high{% elif s.risk_score >= 25 %}risk-medium{% else %}risk-low{% endif %}">{{ s.risk_score|floatformat:0 }}</span></td></tr>
+  {% empty %}<tr><td colspan="6" class="text-muted">Ma'lumot yo'q.</td></tr>{% endfor %}</tbody></table></div>
+  {% include 'radar/_pager.html' %}
+</div>
+{% endblock %}

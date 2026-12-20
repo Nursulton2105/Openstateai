@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}Metodologiya — Radar{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h1 class="fw-bold mb-1"><i class="bi bi-info-circle text-primary"></i> Metodologiya</h1>
+  <p class="text-muted">Radar qanday ishlaydi va qaysi manbalarga tayanadi.</p>
+  {% include 'radar/_nav.html' %}
+  <div class="alert alert-warning border-0 mb-4"><b>Muhim:</b> signal — ayblov emas. U ochiq ma'lumotlardagi odatiy bo'lmagan holatni ko'rsatadi; xulosa uchun asl hujjatlar va rasmiy tekshiruv kerak.</div>
+  <div class="row g-4">
+    <div class="col-lg-7"><div class="stat-card"><h5 class="fw-bold mb-3">Signal qoidalari</h5>
+      <table class="table table-modern mb-0"><tbody>
+      <tr><td class="fw-semibold">Insofsiz ijrochi</td><td>Yetkazib beruvchi STIR yoki nomi reestrda bor va u bilan shartnoma tuzilgan.</td></tr>
+      <tr><td class="fw-semibold">Bog'lanib qolish</td><td>Xaridlarning {{ thresholds.concentration_share|floatformat:2 }} dan ko'pi bitta kompaniyaga (kamida {{ thresholds.concentration_min_contracts }} shartnoma).</td></tr>
+      <tr><td class="fw-semibold">Bo'laklash</td><td>Bir juftlik orasida {{ thresholds.splitting_window_days }} kun ichida {{ thresholds.splitting_min_contracts }}+ o'xshash summali shartnoma.</td></tr>
+      <tr><td class="fw-semibold">Narx anomaliyasi</td><td>Bir xil predmet bo'yicha mediana (MAD z ≥ {{ thresholds.outlier_mad_z }}) dan {{ thresholds.outlier_min_ratio }} baravar katta.</td></tr>
+      <tr><td class="fw-semibold">Chegirmasiz g'alaba</td><td>Yakuniy narx boshlang'ich narxga teng — xaridlarning {{ thresholds.no_discount_share|floatformat:2 }}+ qismida.</td></tr>
+      <tr><td class="fw-semibold">Yumaloq summa</td><td>Shartnomalarning {{ thresholds.round_share|floatformat:2 }}+ qismi {{ thresholds.round_unit }} so'mga karrali.</td></tr>
+      <tr><td class="fw-semibold">Past ochiqlik</td><td>Ochiqlik indeksi {{ thresholds.low_openness_score }} dan past va xaridlar hajmi yuqori chorakda.</td></tr>
+      <tr><td class="fw-semibold">Fuqaroviy bitim</td><td>STIR fuqaroviy bitimlar hisobotida ham uchraydi.</td></tr></tbody></table>
+      <p class="small text-muted mt-2 mb-0">Chegaralar: <code>radar/services/signals.py → THRESHOLDS</code></p></div></div>
+    <div class="col-lg-5"><div class="stat-card"><h5 class="fw-bold mb-3">Manbalar</h5>
+      <ul class="mb-3"><li><b>etender.uzex.uz, xarid.uzex.uz, cooperation.uz</b> — tender, auksion, elektron do'kon, kooperatsiya</li>
+      <li><b>data.egov.uz</b> va idoralar «Ochiq ma'lumotlar» bo'limi (PF-6247)</li>
+      <li><b>Insofsiz ijrochilar reestri, ochiqlik indeksi, fuqaroviy bitimlar</b></li>
+      <li><b>orginfo.uz</b> — g'olib kompaniyani qo'lda tekshirish</li></ul>
+      <h6 class="fw-bold">Risk bali</h6><p class="small mb-0">Signallar og'irligi yig'indisi (kritik 35, yuqori 20, o'rta 10, past 4) silliq shkala bilan 0–100 ga o'tkaziladi. Reestrdagi kompaniyaga +40 og'irlik qo'shiladi.</p></div></div>
+  </div>
+</div>
+{% endblock %}
